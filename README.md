@@ -14,13 +14,9 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000>. The walkthrough loads three.js from jsDelivr and the fonts from Google, so it needs an internet connection.
 
-## Put it online with GitHub Pages
+## Where it is online
 
-1. Go to **Settings > Pages**.
-2. Under **Build and deployment**, choose **Deploy from a branch**, then `main` and `/ (root)`.
-3. Save. The site appears at `https://<owner>.github.io/type-a2-house/`.
-
-On GitHub's free plan, Pages needs the repository to be public.
+GitHub Pages serves the `main` branch from its root folder, at <https://siewyan.github.io/futureHome/>. Every push to `main` updates the site after a minute or two.
 
 ## What is where
 
