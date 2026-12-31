@@ -1,12 +1,13 @@
 // studio.js: the Styles page. Picks a style, repaints surfaces and suggests colours that go together.
 import { STYLES, PICKS, readLink, writeLink } from './walkthrough/styles.js';
 import { musicLight } from './music.js';
+import { LAMP, controls } from './walkthrough/light.js';
 
 const $ = id => document.getElementById(id), make = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 const ROOMS = [['living', 'Living'], ['dining', 'Dining'], ['kitchen', 'Kitchen'], ['family', 'Family area'], ['master', 'Master bedroom'], ['bed2', 'Bedroom 2'], ['bed3', 'Bedroom 3'], ['bed4', 'Bedroom 4']];
 const KEEP = 'type-a2-look'; let kept = null; try { kept = JSON.parse(localStorage.getItem(KEEP)); } catch {}
 const link = readLink(location.hash), theme = document.documentElement.dataset.theme;
-const S = { room: ROOMS.some(r => r[0] === link.room) ? link.room : 'living', style: link.style || (STYLES[kept?.style] ? kept.style : 'loft'), picks: link.style ? link.picks : kept?.picks || {}, eve: link.eve || (theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches), last: null, open: null };
+const S = { room: ROOMS.some(r => r[0] === link.room) ? link.room : 'living', style: link.style || (STYLES[kept?.style] ? kept.style : 'loft'), picks: link.style ? link.picks : kept?.picks || {}, lamp: { ...LAMP, ...(link.style ? link.lamp : kept?.lamp) }, eve: link.eve || (theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches), last: null, open: null };
 
 const picture = (id, room, eve = S.eve) => (id === 'nordic' ? `assets/${room}-${eve ? 'evening' : 'day'}.jpg` : `assets/styles/${id}-${room}-${eve ? 'evening' : 'day'}.jpg`);
 const colour = p => S.picks[p.id] || STYLES[S.style].pal[Object.keys(p.to)[0]];
@@ -17,17 +18,19 @@ const tell = m => frame.contentWindow?.postMessage(m, '*'); let ready = false, s
 $('stage').style.backgroundImage = `url(${picture(S.style, 'living')})`; frame.src = 'walkthrough/index.html' + writeLink({ ...S, style: S.style + ';bare' }); $('stage').append(frame);
 addEventListener('message', e => {
   if (e.source !== frame.contentWindow || !e.data) return;
-  if (e.data.ready) { ready = true; tell({ look: S.style, picks: S.picks, eve: S.eve }); } else if (typeof e.data.eve === 'boolean') { S.eve = e.data.eve; light(); } else if (e.data.failed) { S.style = e.data.look; draw(); }
+  if (e.data.ready) { ready = true; tell({ look: S.style, picks: S.picks, eve: S.eve, lamp: S.lamp }); } else if (e.data.at) { if (S.room !== e.data.at) { S.room = e.data.at; draw(); } } else if (typeof e.data.eve === 'boolean') { S.eve = e.data.eve; light(); } else if (e.data.failed) { S.style = e.data.look; draw(); }
 });
 function send(room) { cancelAnimationFrame(soon); soon = requestAnimationFrame(() => { if (ready) tell({ look: S.style, picks: S.picks, ...(room ? { room } : {}) }); }); }
 
 // ---- changes
 function save() {
-  const h = writeLink({ room: S.room, eve: S.eve, style: S.style, picks: S.picks }); try { history.replaceState(null, '', h); } catch {} $('open').href = 'walkthrough/index.html' + h; try { localStorage.setItem(KEEP, JSON.stringify({ style: S.style, picks: S.picks })); } catch {}
+  const h = writeLink(S); try { history.replaceState(null, '', h); } catch {} $('open').href = 'walkthrough/index.html' + h; try { localStorage.setItem(KEEP, JSON.stringify({ style: S.style, picks: S.picks, lamp: S.lamp })); } catch {}
 }
 function choose(id) { if (id === S.style && !Object.keys(S.picks).length) return; S.style = id; S.picks = {}; S.last = null; send(); draw(); }
 function paint(id, hex) { S.picks = { ...S.picks, [id]: hex.toLowerCase() }; S.last = id; send(); draw(); }
 function look(room) { S.room = room; if (ready) tell({ room }); draw(); }
+
+const lamps = controls($('lampbox'), S.lamp, v => { S.lamp = v; save(); if (ready) tell({ lamp: v }); }, () => { S.eve = true; if (ready) tell({ eve: true }); light(); });
 
 // ---- colour matching, worked out in OKLCH so that equal steps look equal
 const lin = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), gam = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
@@ -65,7 +68,7 @@ for (const p of PICKS) {
 }
 const NAMES = { '#f1ece1': 'warm white' };
 function draw() {
-  save(); const st = STYLES[S.style]; $('line').textContent = st.line;
+  save(); lamps.room(S.room); const st = STYLES[S.style]; $('line').textContent = st.line;
   for (const b of $('list').children) b.setAttribute('aria-pressed', b.dataset.id === S.style);
   for (const b of $('rooms').children) b.setAttribute('aria-pressed', b.dataset.id === S.room);
   for (const r of $('rows').children) {
@@ -91,7 +94,7 @@ for (const [id, [room, text, links]] of Object.entries(FROM)) {
   $('sources').append(make('article', { className: 'one' }, img, make('div', {}, make('h3', { textContent: STYLES[id].name }), make('p', { textContent: text }), make('ul', {}, ...links.map(([t, u, n]) => make('li', {}, make('a', { href: u, target: '_blank', rel: 'noopener', textContent: t }), make('span', { textContent: n })))), make('button', { className: 'text', textContent: 'Try this style', onclick: () => { choose(id); $('studio').scrollIntoView(); } }))));
 }
 function light() {
-  document.body.classList.toggle('evening', S.eve); musicLight(S.eve); save();
+  document.body.classList.toggle('evening', S.eve); musicLight(S.eve); lamps.day(!S.eve); save();
   for (const b of $('list').children) b.querySelector('img').src = picture(b.dataset.id, 'living'); for (const i of $('sources').querySelectorAll('img')) i.src = picture(i.dataset.id, i.dataset.room);
 }
 light(); draw();

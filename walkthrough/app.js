@@ -4,6 +4,7 @@ import { buildHouse, MATS } from './house.js';
 import { unwrap } from './kit.js';
 import { makeTextures } from './textures.js';
 import { STYLES, paints, readLink } from './styles.js';
+import { LAMP, tint, rendering, controls } from './light.js';
 import { W, DEPTH, H1, FRONT, REAR, CEIL0, CEIL1, WALLS, DOORS, ROOMS, TOUR } from './plan.js';
 
 const $ = id => document.getElementById(id), view = $('view'), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
@@ -26,7 +27,7 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.05, 
 const sun = new THREE.DirectionalLight('#ffffff', 1); sun.color.setRGB(1, 0.865, 0.673); const SUN_I = 5.2, SUN = new THREE.Vector3(0.42, 0.56, 0.78).normalize();
 sun.castShadow = true; sun.shadow.mapSize.setScalar(touch ? 2048 : 4096); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -11, near: 1, far: 70 }); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2; scene.add(sun, sun.target);
 
-const U = { eveMap: { value: null }, mix: { value: 0 }, fill: { value: FILL }, log: { value: new THREE.Vector2(1, 0) }, soft: { value: 0 }, glow: { value: 0.3 }, flat: { value: 0 }, out: { value: 1 } }; const ONE = { value: 1 };
+const U = { eveMap: { value: null }, mix: { value: 0 }, fill: { value: FILL }, log: { value: new THREE.Vector2(1, 0) }, soft: { value: 0 }, glow: { value: 0.3 }, flat: { value: 0 }, out: { value: 1 }, lamp: { value: new THREE.Vector3(1, 1, 1) }, cri: { value: new THREE.Matrix3() } }; const ONE = { value: 1 };
 
 // sky
 const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { mixE: U.mix, gain: U.out, sun: { value: SUN.clone() }, plain: { value: 0 }, bg: { value: new THREE.Color('#c3cfca') } }, vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
@@ -53,19 +54,20 @@ function material(name, zone, clipF) {
   if (clipF !== undefined) m.clippingPlanes = [clip[clipF]];
   m.shadowSide = THREE.FrontSide; m.userData = { zone, name };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uEveMap: U.eveMap, uMix: U.mix, uFill: U.fill, uLog: U.log, uSoft: U.soft, uGlow: U.glow, uFlat: U.flat, uOcc: zones[zone].occ, uOut: zone === 'out' ? U.out : ONE });
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uEveMap; uniform float uMix, uFill, uSoft, uGlow, uOcc, uFlat, uOut; uniform vec2 uLog;').replace('#include <opaque_fragment>', 'outgoingLight *= uOut;\n#include <opaque_fragment>')
+    Object.assign(s.uniforms, { uEveMap: U.eveMap, uMix: U.mix, uFill: U.fill, uLog: U.log, uSoft: U.soft, uGlow: U.glow, uFlat: U.flat, uLamp: U.lamp, uCri: U.cri, uOcc: zones[zone].occ, uOut: zone === 'out' ? U.out : ONE });
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uEveMap; uniform float uMix, uFill, uSoft, uGlow, uOcc, uFlat, uOut; uniform vec2 uLog; uniform vec3 uLamp; uniform mat3 uCri;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.diffuseColor = mix(material.diffuseColor, max(uCri * material.diffuseColor, vec3(0.)), uMix);').replace('#include <opaque_fragment>', 'outgoingLight *= uOut;\n#include <opaque_fragment>')
       .replace('#include <lights_fragment_maps>', `
-        vec3 eD = exp2(texture2D(lightMap, vLightMapUv).rgb * uLog.x + uLog.y), eN = exp2(texture2D(uEveMap, vLightMapUv).rgb * uLog.x + uLog.y);
+        vec3 eD = exp2(texture2D(lightMap, vLightMapUv).rgb * uLog.x + uLog.y), eN = exp2(texture2D(uEveMap, vLightMapUv).rgb * uLog.x + uLog.y) * uLamp;
         vec3 lmE = mix(mix(eD + mix(vec3(dot(eN, vec3(.3, .55, .15))), eN, .35) * uFill, eN, uMix), vec3(.4), uFlat); lmE /= 1. + uSoft * lmE;
         irradiance += lmE;
         #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
           radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * clamp(dot(lmE, vec3(.3, .6, .1)) * uOcc, .04, 1.6);
         #endif`);
     if (name === 'velvet') s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * pow(1. - saturate(dot(normalize(vViewPosition), normal)), 2.6) * lmGlow * .3;\n#include <opaque_fragment>').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>').replace('irradiance += lmE;', 'irradiance += lmE; lmGlow = lmE;').replace('void main() {', 'vec3 lmGlow = vec3(0.);\nvoid main() {');
-    if (name === 'glow') s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * uGlow * mix(1., .34, 1. - min(vColor.r, min(vColor.g, vColor.b)) / max(max(vColor.r, max(vColor.g, vColor.b)), .001));');
+    if (name === 'glow') s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * uLamp * uGlow * mix(1., .34, 1. - min(vColor.r, min(vColor.g, vColor.b)) / max(max(vColor.r, max(vColor.g, vColor.b)), .001));');
+    if (name === 'screen') s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * (.03 + uGlow * .5);');
   };
-  m.customProgramCacheKey = () => (name === 'glow' || name === 'velvet' ? name : 'lm'); matCache.set(key, m); return m;
+  m.customProgramCacheKey = () => (['glow', 'velvet', 'screen'].includes(name) ? name : 'lm'); matCache.set(key, m); return m;
 }
 
 // ------------------------------------------------------------------ build and merge
@@ -206,7 +208,7 @@ function drawPlan() {
 }
 const fmt = n => n.toFixed(1), ft = n => Math.round(n / 0.3048);
 function showRoom(r) {
-  if (!r || (r === S.room && r.shown)) return; S.room = r; r.shown = true; $('rname').textContent = r.name; const w = r.r[2] - r.r[0], d = r.r[3] - r.r[1]; $('rsize').textContent = r.size === null ? r.note || '' : `${fmt(w)} × ${fmt(d)} m (${ft(w)} × ${ft(d)} ft)${r.open ? ', open plan' : ''}`; const under = { laminate: 'timber-look planks', concrete: 'polished concrete' }[STYLES[look].mat.floor], swap = under && r.floor === 'Tiles' && !/bath|yard/.test(r.id); $('rfin').textContent = `Floor: ${swap ? under + ' shown, tiles as supplied' : r.floor.toLowerCase()}. Walls: ${r.wall.toLowerCase()}.${r.note && r.size !== null ? ' ' + r.note + '.' : ''}`;
+  if (!r || (r === S.room && r.shown)) return; S.room = r; r.shown = true; lampUI.room(r.id); host?.postMessage({ at: r.id }, '*'); $('rname').textContent = r.name; const w = r.r[2] - r.r[0], d = r.r[3] - r.r[1]; $('rsize').textContent = r.size === null ? r.note || '' : `${fmt(w)} × ${fmt(d)} m (${ft(w)} × ${ft(d)} ft)${r.open ? ', open plan' : ''}`; const under = { laminate: 'timber-look planks', concrete: 'polished concrete' }[STYLES[look].mat.floor], swap = under && r.floor === 'Tiles' && !/bath|yard/.test(r.id); $('rfin').textContent = `Floor: ${swap ? under + ' shown, tiles as supplied' : r.floor.toLowerCase()}. Walls: ${r.wall.toLowerCase()}.${r.note && r.size !== null ? ' ' + r.note + '.' : ''}`;
   document.querySelectorAll('#floors [data-room]').forEach(g => g.classList.toggle('here', g.dataset.room === r.id));
 }
 
@@ -234,16 +236,16 @@ function runTour(dt) {
 }
 
 // ------------------------------------------------------------------ buttons
-const setPlan = v => { $('plan').hidden = !v; $('b-plan').setAttribute('aria-pressed', v); };
+const setPlan = v => { if (v && matchMedia('(max-width: 640px)').matches) setLampPanel(false); $('plan').hidden = !v; $('b-plan').setAttribute('aria-pressed', v); };
 $('b-plan').addEventListener('click', () => setPlan($('plan').hidden)); $('b-cut').addEventListener('click', () => (S.mode === 'cut' ? enterWalk() : enterCut()));
-function setEve(v) { S.eve = v; S.envDirty = 0.45; $('b-eve').setAttribute('aria-pressed', v); document.body.classList.toggle('evening', v); }
+function setEve(v) { lampUI.day(!v); S.eve = v; S.envDirty = 0.45; $('b-eve').setAttribute('aria-pressed', v); document.body.classList.toggle('evening', v); }
 const host = parent === window ? null : parent; // inside the website, day and evening stay in step with the page
 $('b-eve').addEventListener('click', () => { setEve(!S.eve); host?.postMessage({ eve: S.eve }, '*'); });
 addEventListener('message', e => {
   const d = e.data; if (!host || e.source !== host || !window.house || !d) return;
-  if (typeof d.eve === 'boolean' && d.eve !== S.eve) setEve(d.eve); if (d.look) setLook(d.look, d.picks || {}); if (d.room && ROOMS.some(r => r.id === d.room) && (S.room?.id !== d.room || S.mode === 'cut')) goRoom(d.room);
+  if (typeof d.eve === 'boolean' && d.eve !== S.eve) setEve(d.eve); if (d.look) setLook(d.look, d.picks || {}); if (d.lamp) { setLamp(d.lamp); lampUI.set(lamp); } if (d.room && ROOMS.some(r => r.id === d.room) && (S.room?.id !== d.room || S.mode === 'cut')) goRoom(d.room);
 });
-$('b-flip').addEventListener('click', () => { S.flip = !S.flip; S.x = W - S.x; S.yaw = -S.yaw; S.goal = null; O.th = -O.th; $('b-flip').textContent = S.flip ? 'Flip to A2' : 'Flip to A2M'; $('b-flip').setAttribute('aria-pressed', S.flip); build(); captureEnv(); lift(); makeTags(); if (S.tour) S.tour.stuck = 0; });
+$('b-flip').addEventListener('click', () => { S.flip = !S.flip; S.x = W - S.x; S.yaw = -S.yaw; S.goal = null; O.th = -O.th; $('b-flip').lastChild.textContent = S.flip ? 'A2' : 'A2M'; $('b-flip').setAttribute('aria-pressed', S.flip); build(); captureEnv(); lift(); makeTags(); if (S.tour) S.tour.stuck = 0; });
 $('b-tour').addEventListener('click', () => (S.tour ? endTour() : startTour()));
 let hintT; const hint = t => { $('hint').textContent = t; $('hint').classList.remove('gone'); clearTimeout(hintT); hintT = setTimeout(hideHint, 9000); }, hideHint = () => $('hint').classList.add('gone');
 
@@ -283,6 +285,13 @@ function update(dt) {
 }
 function draw() { for (const m of mirrors) m.mesh.material = m.std; const m = mirrors.filter(m => m.live()).sort((a, b) => a.p.distanceTo(cam.position) - b.p.distanceTo(cam.position))[0]; const r = ring.visible; if (m) { ring.visible = false; m.render(); ring.visible = r; } renderer.render(scene, cam); }
 
+// ------------------------------------------------------------------ lamps: colour temperature and CRI
+let lamp = { ...LAMP };
+function setLamp(v) { lamp = { ...lamp, ...v }; U.lamp.value.set(...tint(lamp.k)); U.cri.value.set(...rendering(lamp.k, lamp.cri)); S.envDirty = 0.35; }
+const lampUI = controls($('lampbox'), lamp, v => { setLamp(v); host?.postMessage({ lamp }, '*'); }, () => { setEve(true); host?.postMessage({ eve: true }, '*'); });
+const setLampPanel = v => { $('lamp').hidden = !v; $('b-lamp').setAttribute('aria-pressed', v); document.body.classList.toggle('lit', v); if (v && matchMedia('(max-width: 640px)').matches) setPlan(false); };
+$('b-lamp').addEventListener('click', () => setLampPanel($('lamp').hidden));
+
 // ------------------------------------------------------------------ styles
 async function loadLight(id, progress, begin) {
   begin?.(); const m = await (await fetch(`light/${id}.json`)).json(), total = m.bytes.day + m.bytes.eve, got = { day: 0, eve: 0 };
@@ -300,23 +309,23 @@ async function setLook(id, nextPicks = {}) { // swap furniture, light and colour
 }
 
 // ------------------------------------------------------------------ links: #kitchen, #kitchen;evening;loft;wall=8d8455
-function linked() { const l = readLink(location.hash), r = ROOMS.find(q => q.id === l.room); return r || l.style || l.eve || Object.keys(l.picks).length ? { r, eve: l.eve, style: l.style, picks: l.picks } : null; }
-addEventListener('hashchange', () => { const l = linked(); if (!l || !meta) return; if (l.eve !== S.eve) setEve(l.eve); if (l.r) goRoom(l.r.id); if (l.style && (l.style !== look || JSON.stringify(l.picks) !== JSON.stringify(picks))) setLook(l.style, l.picks); });
+function linked() { const l = readLink(location.hash), r = ROOMS.find(q => q.id === l.room); return r || l.style || l.eve || l.lamp || Object.keys(l.picks).length ? { r, eve: l.eve, style: l.style, picks: l.picks, lamp: l.lamp } : null; }
+addEventListener('hashchange', () => { const l = linked(); if (!l || !meta) return; if (l.eve !== S.eve) setEve(l.eve); if (l.r) goRoom(l.r.id); if (l.lamp) { setLamp(l.lamp); lampUI.set(lamp); } if (l.style && (l.style !== look || JSON.stringify(l.picks) !== JSON.stringify(picks))) setLook(l.style, l.picks); });
 
 // ------------------------------------------------------------------ start
 async function start(saved) {
   const bar = $('bar').firstElementChild, say = t => ($('ltext').textContent = t);
   try {
-    const link = !saved && linked(); look = STYLES[saved?.look] ? saved.look : link?.style || 'nordic'; picks = saved?.picks || link?.picks || {}; coat = paints(picks); lit[look] = await loadLight(look, k => (bar.style.width = k * 92 + '%'), () => say('Letting the light in')); meta = lit[look].meta; dayTex = lit[look].day; U.eveMap.value = lit[look].eve; U.log.value.set(...meta.log); say('Moving the furniture'); await new Promise(r => setTimeout(r, 30));
+    const link = !saved && linked(); look = STYLES[saved?.look] ? saved.look : link?.style || 'nordic'; picks = saved?.picks || link?.picks || {}; setLamp(saved?.lamp || link?.lamp || {}); lampUI.set(lamp); coat = paints(picks); lit[look] = await loadLight(look, k => (bar.style.width = k * 92 + '%'), () => say('Letting the light in')); meta = lit[look].meta; dayTex = lit[look].day; U.eveMap.value = lit[look].eve; U.log.value.set(...meta.log); say('Moving the furniture'); await new Promise(r => setTimeout(r, 30));
     TEX = makeTextures(THREE, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
-    if (saved && typeof saved.x === 'number') { S.flip = !!saved.flip; S.eve = !!saved.eve; Object.assign(S, { x: saved.x, y: saved.y, z: saved.z, eye: saved.y, yaw: saved.yaw, pitch: saved.pitch }); if (S.flip) { $('b-flip').textContent = 'Flip to A2'; $('b-flip').setAttribute('aria-pressed', true); } }
+    if (saved && typeof saved.x === 'number') { S.flip = !!saved.flip; S.eve = !!saved.eve; Object.assign(S, { x: saved.x, y: saved.y, z: saved.z, eye: saved.y, yaw: saved.yaw, pitch: saved.pitch }); if (S.flip) { $('b-flip').lastChild.textContent = 'A2'; $('b-flip').setAttribute('aria-pressed', true); } }
     const spot = link?.r; if (link) S.eve = link.eve; if (spot) { const [x, z, yaw, pitch] = spot.v; place(x, z, yaw, pitch, spot.f); }
     build(); resize(); if (spot) { const [x, z, yaw, pitch] = spot.v; place(mx(x), z, myaw(yaw), pitch, spot.f); }
-    if (S.eve) { setEve(true); S.mix = 1; } U.mix.value = S.mix; captureEnv(); S.envDirty = 0; S.expSnap = 1; showRoom(roomAt(S.x, S.z, S.y)); if (matchMedia('(max-width: 640px)').matches || readLink(location.hash).bare) setPlan(false);
+    if (S.eve) { setEve(true); S.mix = 1; } U.mix.value = S.mix; captureEnv(); S.envDirty = 0; S.expSnap = 1; showRoom(roomAt(S.x, S.z, S.y)); if (matchMedia('(max-width: 640px)').matches || readLink(location.hash).bare) setPlan(false); $('b-lamp').hidden = readLink(location.hash).bare; lampUI.day(!S.eve);
     bar.style.width = '100%'; if (!saved && !spot && !calm) S.fly = { a: { p: new THREE.Vector3(mx(2.2), 2.5, 28.5), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.07, myaw(-0.05), 0, 'YXZ')), fov: 50 }, t: -0.25, d: 3.4 }; requestAnimationFrame(t => { last = t; tick(t); $('load').classList.add('done'); }); hint(touch ? 'Tap the floor to walk there. Drag to look around.' : 'Click the floor to walk there, drag to look. W A S D and arrow keys work too.');
-    window.claude?.hot?.snapshot?.(() => ({ x: S.x, y: S.y, z: S.z, yaw: S.yaw, pitch: S.pitch, flip: S.flip, eve: S.eve, look, picks }));
+    window.claude?.hot?.snapshot?.(() => ({ x: S.x, y: S.y, z: S.z, yaw: S.yaw, pitch: S.pitch, flip: S.flip, eve: S.eve, look, picks, lamp }));
     host?.postMessage({ ready: true }, '*');
-    window.house = { S, O, TOUR, ROOMS, step, place, goRoom, enterCut, enterWalk, setEve, update, renderer, cam, setLook, repaint, get look() { return look; }, get coat() { return coat; } };
+    window.house = { S, O, TOUR, ROOMS, step, place, goRoom, enterCut, enterWalk, setEve, update, renderer, cam, setLook, setLamp, repaint, get look() { return look; }, get coat() { return coat; } };
   } catch (e) { console.error(e); say('The model could not load here. Reload the page to try again.'); }
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);

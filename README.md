@@ -30,13 +30,15 @@ GitHub Pages serves the `main` branch from its root folder, at <https://siewyan.
 | `walkthrough/house.js` | Stairs, fittings, bedrooms and the street |
 | `walkthrough/styles.js` | Colours, materials and bedding for each style |
 | `walkthrough/sets.js` | Living and dining furniture for each style |
+| `walkthrough/light.js`, `walkthrough/lamps.js` | The lamp control: colour temperature and CRI |
+| `lighting/spectra.py` | Models the lamp spectra behind `lamps.js` |
 | `walkthrough/light/` | Baked day and evening light, one pair per style |
 | `music.js`, `music/` | The music button, the two recordings and the script that made them |
 | `assets/` | Room pictures and the furniture outlines for the plans |
 | `bake.sh`, `bake/` | Tools that bake the light |
 | `downloads/` | Place for the SketchUp file |
 
-Links carry the room, time of day, style and colours, in any order: `walkthrough/#kitchen;evening;loft;wall=8b8460;sofa=7c3a2c`. Room names are the `id` values in `plan.js`. Style and colour names are in `styles.js`.
+Links carry the room, time of day, style and colours, in any order: `walkthrough/#kitchen;evening;loft;k=3500;cri=90;wall=8b8460`. Room names are the `id` values in `plan.js`. Style and colour names are in `styles.js`.
 
 ## Change the house
 
@@ -50,6 +52,16 @@ bash bake.sh loft
 ```
 
 Run it once per style: `nordic`, `loft`, `japandi`, `straits` or `industrial`. Each bake takes several minutes. The pictures in `assets/` are screenshots of the walkthrough, so they need retaking after a visible change.
+
+## Lamp light
+
+The Light button sets the lamps' colour temperature (2200 to 6500 K) and CRI (Ra 70 to 98). `lighting/spectra.py` models a phosphor LED at each colour temperature with exactly the white of a black body, or of daylight from 5000 K. It then blends the two until the CIE Ra reaches the chosen value. Each spectrum becomes a 3 × 3 matrix that shifts surface colours, so low CRI dulls deep reds first. R9 is computed the same way.
+
+Two simplifications matter. Surfaces are only known as sRGB, so their reflectance curves are the smoothest ones that fit. And because eyes adapt to a lamp's colour, only about 40% of the shift in white is shown. Use it to compare lamps, then check a real sample.
+
+## Your own photos
+
+The framed pictures are drawings in `walkthrough/textures.js` (`photo0` to `photo4`).
 
 ## Music
 

@@ -43,9 +43,11 @@
   <div id="left"><div id="stage"></div><div id="rooms" role="group" aria-label="Room to look at"></div></div>
   <div id="panel">
     <h1>Try a style</h1>
-    <p>Pick one to refurnish the house, then change any colour.</p>
+    <p>Pick one to refurnish the house, then tune the lamps and any colour.</p>
     <div id="list" role="group" aria-label="Interior style"></div>
     <p id="line"></p>
+    <h2>Lamp light</h2>
+    <div id="lampbox"></div>
     <h2>Colours</h2>
     <div id="rows"></div>
     <h2>Colours that match</h2>
@@ -61,12 +63,14 @@
 #from img{width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:14px;background:var(--room)}#from h3{font:400 30px/1.1 Marcellus,Georgia,serif;margin:0 0 8px}
 #from ul{list-style:none;margin:18px 0 0;padding:0}#from li{padding:12px 0;border-top:1px solid var(--line)}#from li a{font-weight:600;text-underline-offset:4px}#from li span{display:block;color:var(--soft);font-size:16px}
 #from .text{font-weight:600;margin-top:6px}
+#lamps{margin-top:clamp(36px,6vw,72px);max-width:680px}
 @media (max-width:760px){#from .one{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section id="from" class="band"><div class="in">
   <h2>Where the ideas came from</h2>
   <p>Real homes and guides found online. The rooms shown here are drawn from this house, not copied from those photos.</p>
   <div id="sources"></div>
+  <div id="lamps"><h3>Choosing lamps</h3><p>The room suggestions follow lighting makers' guides. They mostly give a range, so treat them as a starting point.</p><ul><li><a href="https://www.feit.com/inspire/how-to-choose-the-right-color-light-temperature-for-your-bulb-or-fixture/" target="_blank" rel="noopener">Kelvin room by room</a><span>Feit Electric</span></li><li><a href="https://psmlighting.be/en/news/blogs/choosing-the-right-color-temperature" target="_blank" rel="noopener">Choosing the right colour temperature</a><span>PSM Lighting, with kitchen and dining advice</span></li><li><a href="https://www.waveformlighting.com/home-residential/does-color-rendering-matter-80-cri-vs-90-cri-vs-95-cri" target="_blank" rel="noopener">CRI 80, 90 and 95 compared</a><span>Waveform Lighting, including why R9 matters</span></li></ul></div>
 </div></section>
 </main>
 <footer><div class="in"><p>An independent model. It is not made, approved or endorsed by the developer, and it is not an offer for sale. Colours look different on real walls, so test a paint sample first.</p><nav aria-label="Footer"><a href="index.html">Home</a><a href="index.html#walk">Walkthrough</a><a href="index.html#plans">Plans</a><a href="index.html#finishes">Finishes</a></nav></div></footer>

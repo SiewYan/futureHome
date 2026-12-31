@@ -58,7 +58,7 @@ export const ROOMS = [
   { id: 'entry', name: 'Entrance', f: 0, r: [4.073, 11.56, XR, 13.29], floor: 'Tiles', wall: 'Plaster, skim coat and paint', v: [4.3, 11.85, -2.2, -0.08] },
   { id: 'dining', name: 'Dining', f: 0, r: [XL, 6.176, 4.41, 9.0], floor: 'Tiles', wall: 'Plaster, skim coat and paint', v: [4.2, 8.85, 1.12, -0.1], open: 1 },
   { id: 'stair', name: 'Staircase', f: 0, r: [4.41, 6.147, XR, 11.41], size: null, floor: 'Laminated flooring', wall: 'Plaster, skim coat and paint', v: [5.45, 10.95, 0.12, 0.12], note: '19 risers, two quarter landings' },
-  { id: 'kitchen', name: 'Kitchen', f: 0, r: [XL, 1.604, 2.974, 6.176], floor: 'Tiles', wall: 'Tiles, plaster, skim coat and paint', v: [1.72, 6.0, 0.02, -0.12] },
+  { id: 'kitchen', name: 'Kitchen', f: 0, r: [XL, 1.604, 2.974, 6.176], floor: 'Tiles', wall: 'Tiles, plaster, skim coat and paint', v: [1.12, 5.85, -0.3, -0.1] },
   { id: 'yard', name: 'Yard', f: 0, r: [XL, 0.573, 2.07, 1.453], floor: 'Tiles', wall: 'Plaster and paint', v: [1.75, -1.1, 2.75, -0.1], out: 1 },
   { id: 'bath4', name: 'Bath 4', f: 0, r: [2.216, 0.151, 4.622, 2.551], floor: 'Tiles', wall: 'Tiles up to ceiling height', v: [2.62, 2.3, -0.8, -0.2], note: 'Two doors, kitchen and bedroom 4' },
   { id: 'bed4', name: 'Bedroom 4', f: 0, r: [3.126, 2.702, XR, 5.996], floor: 'Tiles', wall: 'Plaster, skim coat and paint', v: [3.45, 5.35, -0.75, -0.15] },

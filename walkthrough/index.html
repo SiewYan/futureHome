@@ -87,11 +87,15 @@ button:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
 <div id="lift" class="panel" role="group" aria-label="Floor" hidden><button id="b-f0">Ground floor</button><button id="b-f1">First floor</button></div>
 <div id="hint" class="panel"></div>
 <div id="pad" aria-hidden="true"><i></i></div>
+<style>#lamp{position:absolute;right:16px;top:16px;width:336px;max-width:calc(100vw - 24px);max-height:calc(100% - 100px);overflow-y:auto;padding:14px 18px 18px;z-index:4}#lamp h2{font:400 26px/1.1 Marcellus,Georgia,serif;margin:0 0 10px}.cut #lamp{top:132px}
+@media (max-width:640px){.wide{display:none}#lamp{left:12px;right:12px;top:auto;bottom:76px;width:auto;max-width:none;max-height:62%;padding:12px 14px 14px}.cut #lamp{top:auto}#lamp h2,#lamp .ln{display:none}.lit #room{display:none}#lamp .lk{margin-top:8px}#lamp .lc{margin-top:8px}}</style>
+<section id="lamp" class="panel" aria-label="Lamp light" hidden><h2>Lamp light</h2><div id="lampbox"></div></section>
 <nav id="tools" class="panel" aria-label="View">
   <button id="b-plan" aria-pressed="true">Plan</button>
   <button id="b-cut" aria-pressed="false">Cutaway</button>
   <button id="b-eve" aria-pressed="false">Evening</button>
-  <button id="b-flip" aria-pressed="false" title="Mirror the house left to right">Flip to A2M</button>
+  <button id="b-lamp" aria-pressed="false" aria-controls="lamp">Light</button>
+  <button id="b-flip" aria-pressed="false" title="Mirror the house left to right"><span class="wide">Flip to </span>A2M</button>
   <button id="b-tour" aria-pressed="false">Tour</button>
 </nav>
 <div id="load"><h1>Type A2</h1><p id="ltext">Opening the house</p><div id="bar"><i></i></div></div>
