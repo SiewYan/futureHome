@@ -22,30 +22,34 @@ GitHub Pages serves the `main` branch from its root folder, at <https://siewyan.
 
 | Path | What it holds |
 | --- | --- |
-| `index.html`, `site.js` | The website |
+| `index.html`, `site.js` | The home page |
+| `styles.html`, `studio.js` | The Styles page: five interiors, colour pickers and matching colours |
+| `base.css` | Colours, type and buttons shared by both pages |
 | `walkthrough/` | The 3D walkthrough. It also runs on its own |
 | `walkthrough/plan.js` | Walls, doors, rooms and the tour, in metres |
-| `walkthrough/house.js` | Stairs, fittings, furniture and the street |
-| `walkthrough/light-*.jpg` | Baked day and evening light |
+| `walkthrough/house.js` | Stairs, fittings, bedrooms and the street |
+| `walkthrough/styles.js` | Colours, materials and bedding for each style |
+| `walkthrough/sets.js` | Living and dining furniture for each style |
+| `walkthrough/light/` | Baked day and evening light, one pair per style |
 | `music.js`, `music/` | The music button, the two recordings and the script that made them |
 | `assets/` | Room pictures and the furniture outlines for the plans |
 | `bake.sh`, `bake/` | Tools that bake the light |
 | `downloads/` | Place for the SketchUp file |
 
-Link straight to a room with `walkthrough/#kitchen`, or `walkthrough/#kitchen-evening` after dark. Room names are the `id` values in `plan.js`.
+Links carry the room, time of day, style and colours, in any order: `walkthrough/#kitchen;evening;loft;wall=8b8460;sofa=7c3a2c`. Room names are the `id` values in `plan.js`. Style and colour names are in `styles.js`.
 
 ## Change the house
 
-Colours can be changed freely in `house.js`. Moving, adding or removing a piece needs a new light bake. Until then the walkthrough falls back to flat light.
+Change colours freely in `styles.js`. Moving, adding or removing a piece in `house.js` or `sets.js` needs a new light bake for each style it appears in. Until then that style falls back to flat light.
 
 ```sh
 npm install
 sudo apt-get install libembree-dev
 pip install pyoidn numpy pillow
-bash bake.sh
+bash bake.sh loft
 ```
 
-A full bake takes a few minutes. The pictures in `assets/` are screenshots of the walkthrough, so they need retaking after a visible change.
+Run it once per style: `nordic`, `loft`, `japandi`, `straits` or `industrial`. Each bake takes several minutes. The pictures in `assets/` are screenshots of the walkthrough, so they need retaking after a visible change.
 
 ## Music
 

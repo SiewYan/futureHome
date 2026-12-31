@@ -29,5 +29,5 @@ document.addEventListener('visibilitychange', () => { if (a && on) { if (documen
 export function musicLight(v) { if (v === eve) return; eve = v; if (on) sync(); }
 
 // the round button takes over once the one in the opening picture has scrolled away
-const round = document.getElementById('tune'); new IntersectionObserver(([e]) => { round.hidden = e.isIntersecting; }).observe(document.getElementById('dock'));
+const round = document.getElementById('tune'), dock = document.getElementById('dock'); if (dock) new IntersectionObserver(([e]) => { round.hidden = e.isIntersecting; }).observe(dock); else round.hidden = false;
 draw();

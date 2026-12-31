@@ -3,26 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Type A2 terrace house</title>
-<meta name="claude:search" content="Website for a Type A2 two-storey terrace house. Visitors walk through a furnished 3D model, pick rooms on drawn floor plans to see a picture and size of each, switch the whole page between day and evening, and read the finishes and electrical points. Full-width street picture, forest green and timber colours. Similar to a property show-unit page or virtual home tour.">
+<meta name="claude:search" content="Website for a Type A2 two-storey terrace house. Visitors walk through a furnished 3D model, pick rooms on drawn floor plans to see a picture and size of each, refurnish and repaint the house in five interior styles, switch between day and evening, and read the finishes. Full-width street picture, forest green and timber colours. Similar to a property show-unit page or virtual home tour.">
 <meta name="description" content="Walk through a furnished 3D model of a Type A2 two-storey terrace house, with floor plans, room sizes and finishes.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2323402f'/%3E%3Cpath d='M6 26V9h20v17zM6 17h20M11 26v-6h4v6' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#fff;--ink:#1f3529;--soft:#566a5c;--line:#d3dcd4;--room:#eaf0ea;--field:#1f3a2b;--timber:#8f5230;--mark:#c9471f;--here:#f6d5c7}
-body.evening{--bg:#121b16;--ink:#edf2ea;--soft:#a9b9ad;--line:#33443a;--room:#1e2c24;--field:#0c1510;--timber:#4b2c1a;--mark:#f08a5d;--here:#5e3523}
-*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,"Segoe UI",sans-serif;overflow-x:clip;color-scheme:light;transition:background .6s,color .6s}
-body.evening{color-scheme:dark}
-.band{padding:clamp(44px,7vw,96px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
-h2{font:400 clamp(32px,4.4vw,46px)/1.08 Marcellus,Georgia,serif;margin:0 0 14px;text-wrap:balance}
-h3{font-size:18px;font-weight:600;margin:0 0 8px}p{margin:0;max-width:66ch}img{display:block;max-width:100%;height:auto}
-.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border:0;border-radius:10px;background:var(--mark);color:#fff;font:600 17px Figtree,sans-serif;text-decoration:none;cursor:pointer}
-body.evening .btn{color:#1b0f08}.btn.quiet{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
-a{color:inherit}:focus-visible{outline:3px solid var(--mark);outline-offset:3px}[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="base.css">
 </head>
 <body>
 <style>
@@ -38,15 +25,15 @@ a{color:inherit}:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
 #intro p{font-size:18px;margin-bottom:18px;max-width:none;text-wrap:balance}#intro div{display:flex;flex-wrap:wrap;gap:12px}#intro .btn{color:#fff;background:#c9471f}#intro .quiet{background:#fff;color:#1f3529;box-shadow:none}
 #dock{align-self:flex-end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin:auto max(5vw,16px) 22px}#light,#play{display:flex;gap:4px;padding:5px;border-radius:12px;background:#fff}
 #play{align-items:center;gap:8px;min-height:54px;padding:0 16px 0 13px;border:0;color:#1f3529;font:600 16px Figtree,sans-serif;cursor:pointer}#play:disabled{cursor:default}
-[data-music] svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}[data-music] .w{display:none}[data-music].on .w{display:inline}[data-music].on .x{display:none}
-#tune{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:5;display:grid;place-items:center;width:52px;height:52px;border:0;border-radius:50%;background:#fff;color:#1f3529;box-shadow:0 2px 14px #0006;cursor:pointer}#tune.on{background:#c9471f;color:#fff}
+
+
 #light button{min-height:44px;padding:0 20px;border:0;border-radius:8px;background:none;color:#1f3529;font:600 16px Figtree,sans-serif;cursor:pointer}#light [aria-pressed=true]{background:#1f3a2b;color:#fff}
-@media (max-width:640px){#dock{gap:8px}#play{gap:6px;padding:0 12px 0 9px}#bar{gap:0 18px}#bar b{width:100%}#top{background:#47668f}#top>img{top:auto;bottom:0;height:70%;object-position:62% 100%;-webkit-mask:linear-gradient(#0000,#000 26%);mask:linear-gradient(#0000,#000 26%)}#top::after{background:linear-gradient(#0d244099,#0d244080 34%,#0d244000 56%)}}
+@media (max-width:640px){#dock{gap:8px}#play{gap:6px;padding:0 12px 0 9px}#bar{gap:0 11px}#bar a{font-size:16px}#bar b{width:100%}#top{background:#47668f}#top>img{top:auto;bottom:0;height:70%;object-position:62% 100%;-webkit-mask:linear-gradient(#0000,#000 26%);mask:linear-gradient(#0000,#000 26%)}#top::after{background:linear-gradient(#0d244099,#0d244080 34%,#0d244000 56%)}}
 </style>
 <header id="top">
   <img src="assets/street-day.jpg" alt="The house from the street in daylight: white walls, a timber screen, a car in the porch behind a metal gate" width="2000" height="1125" fetchpriority="high">
   <img class="eve" src="assets/street-evening.jpg" alt="" width="2000" height="1125">
-  <nav id="bar" aria-label="Main"><b>Type A2</b><a href="#walk">Walkthrough</a><a href="#plans">Plans</a><a href="#finishes">Finishes</a><a href="#model" id="modelnav" hidden>SketchUp</a><a href="#about">About</a></nav>
+  <nav id="bar" aria-label="Main"><b>Type A2</b><a href="#walk">Walkthrough</a><a href="#plans">Plans</a><a href="styles.html">Styles</a><a href="#finishes">Finishes</a><a href="#model" id="modelnav" hidden>SketchUp</a><a href="#about">About</a></nav>
   <div id="intro">
     <h1>Walk through a Type A2 terrace house</h1>
     <p>Two storeys on a 20 × 70 ft lot, with four bedrooms, four bathrooms and 1,843 sq ft built up.</p>
@@ -57,7 +44,7 @@ a{color:inherit}:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
 
 <style>
 #walk{background:var(--field);color:#fff}
-#walk .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 32px;align-items:end;margin-bottom:26px}#walk p{color:#cddbd0}
+#walk .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 32px;align-items:end;margin-bottom:26px}#walk p{color:#cddbd0}#walk .more{display:flex;flex-wrap:wrap;gap:4px 24px}
 #stage{position:relative;height:clamp(460px,78vh,760px);border-radius:14px;overflow:hidden;background:#0c1510 center/cover}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #go{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;border:0;background:#0c151066;color:#fff;font:500 17px Figtree,sans-serif;cursor:pointer;padding:16px}
@@ -66,7 +53,7 @@ a{color:inherit}:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
 @media (max-width:700px){#walk .head{grid-template-columns:minmax(0,1fr)}#stage{height:74svh}}
 </style>
 <section id="walk" class="band"><div class="in">
-  <div class="head"><div><h2>Walk through it</h2><p>Every room is furnished, with doors that open as you reach them. It loads about 5 MB.</p></div><a href="walkthrough/index.html">Open it on its own page</a></div>
+  <div class="head"><div><h2>Walk through it</h2><p>Every room is furnished, with doors that open as you reach them. It loads about 5 MB.</p></div><p class="more"><a href="styles.html">Change the style and colours</a> <a href="walkthrough/index.html">Open it on its own page</a></p></div>
   <div id="stage"><button id="go"><span>Step inside</span>Starts at the street</button></div>
   <div id="how">
     <div><h3>Move</h3><p>Click or tap the floor to walk there. W A S D and the arrow keys also work.</p></div>
@@ -97,6 +84,17 @@ a{color:inherit}:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
     <div id="shot" aria-live="polite"><img id="rimg" src="assets/living-day.jpg" alt="Living" width="1600" height="1000">
       <div class="cap"><div><h3 id="rname">Living</h3><p id="rsize"></p><p id="rfin"></p></div><div class="step"><button id="prev">Previous</button><button id="next">Next</button></div></div>
       <button class="btn" id="enter">Walk in from here</button></div></div>
+</div></section>
+
+<style>
+#looks{padding-top:0}#five{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin-top:28px}
+#five a{grid-column:span 2;text-decoration:none;font-weight:600;font-size:18px}#five a:nth-child(-n+2){grid-column:span 3}#five img{width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:14px;margin-bottom:10px;background:var(--room)}#five a:hover span{text-decoration:underline;text-underline-offset:4px}
+@media (max-width:760px){#five a,#five a:nth-child(-n+2){grid-column:span 3}#five a:first-child{grid-column:span 6}}
+</style>
+<section id="looks" class="band"><div class="in">
+  <h2>Five ways to furnish it</h2>
+  <p>Each style has its own furniture and lighting. Open one to walk around in it and change its colours.</p>
+  <div id="five"></div>
 </div></section>
 
 <style>
@@ -135,7 +133,7 @@ a{color:inherit}:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
 </div></section>
 
 <style>#know{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px clamp(32px,6vw,84px);margin-top:28px}#know ul{margin:0;padding-left:1.2em}#know li{margin:6px 0}@media (max-width:700px){#know{grid-template-columns:minmax(0,1fr)}}
-footer{background:var(--field);color:#cddbd0;padding:36px max(5vw,16px)}footer .in{display:flex;flex-wrap:wrap;gap:14px 40px;justify-content:space-between}footer p{font-size:15px}footer nav{display:flex;flex-wrap:wrap;gap:4px 24px}footer a{color:#fff;padding:10px 0}</style>
+</style>
 <section id="about" class="band"><div class="in">
   <h2>What is measured and what is assumed</h2>
   <p>The model was built from the floor plan and the specification sheet in a brochure. Check sizes on site before ordering anything built in.</p>
@@ -144,7 +142,7 @@ footer{background:var(--field);color:#cddbd0;padding:36px max(5vw,16px)}footer .
     <div><h3>Assumed</h3><ul><li>Ceiling heights of 3.05 m and 2.95 m, and window heights</li><li>The facade, the street and the direction of the sun</li><li>How the lot splits between front and back</li><li>Furniture styles, colours and decoration</li></ul></div>
   </div>
 </div></section>
-<footer><div class="in"><p>An independent model. It is not made, approved or endorsed by the developer, and it is not an offer for sale.</p><nav aria-label="Footer"><a href="#top">Back to top</a><a href="#walk">Walkthrough</a><a href="#plans">Plans</a><a href="#finishes">Finishes</a></nav></div></footer>
+<footer><div class="in"><p>An independent model. It is not made, approved or endorsed by the developer, and it is not an offer for sale.</p><nav aria-label="Footer"><a href="#top">Back to top</a><a href="#walk">Walkthrough</a><a href="#plans">Plans</a><a href="styles.html">Styles</a><a href="#finishes">Finishes</a></nav></div></footer>
 <button id="tune" data-music hidden aria-label="Play music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.7l4.6 4.6M20.6 9.7L16 14.3"/></svg></button>
 <script type="module" src="site.js"></script>
 </body>

@@ -3,6 +3,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 import { buildHouse, MATS } from './house.js';
 import { unwrap } from './kit.js';
 import { makeTextures } from './textures.js';
+import { STYLES, paints, readLink } from './styles.js';
 import { W, DEPTH, H1, FRONT, REAR, CEIL0, CEIL1, WALLS, DOORS, ROOMS, TOUR } from './plan.js';
 
 const $ = id => document.getElementById(id), view = $('view'), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
@@ -61,28 +62,29 @@ function material(name, zone, clipF) {
         #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
           radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * clamp(dot(lmE, vec3(.3, .6, .1)) * uOcc, .04, 1.6);
         #endif`);
-    if (name === 'glow') s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * uGlow;');
+    if (name === 'velvet') s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * pow(1. - saturate(dot(normalize(vViewPosition), normal)), 2.6) * lmGlow * .3;\n#include <opaque_fragment>').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>').replace('irradiance += lmE;', 'irradiance += lmE; lmGlow = lmE;').replace('void main() {', 'vec3 lmGlow = vec3(0.);\nvoid main() {');
+    if (name === 'glow') s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * uGlow * mix(1., .34, 1. - min(vColor.r, min(vColor.g, vColor.b)) / max(max(vColor.r, max(vColor.g, vColor.b)), .001));');
   };
-  m.customProgramCacheKey = () => (name === 'glow' ? 'glow' : 'lm'); matCache.set(key, m); return m;
+  m.customProgramCacheKey = () => (name === 'glow' || name === 'velvet' ? name : 'lm'); matCache.set(key, m); return m;
 }
 
 // ------------------------------------------------------------------ build and merge
-let H, house = new THREE.Group(), layers = {}, dyn = {}, mirrors = [], solids = [], meta;
+let H, look = 'nordic', picks = {}, coat = {}; const built = {}, lit = {}; let house = new THREE.Group(), layers = {}, dyn = {}, mirrors = [], solids = [], meta;
 scene.add(house);
 function build() {
   house.traverse(o => { if (o.geometry) o.geometry.dispose(); }); house.clear(); layers = {}; dyn = {}; mirrors = [];
-  H = H || buildHouse(THREE); const UW = (H.uw = H.uw || unwrap(THREE, H.prims, meta.size, meta.density)); U.flat.value = UW.hash === meta.hash ? 0 : 1; if (U.flat.value) console.warn('The baked light does not match house.js; using flat light until it is baked again.');
+  H = built[look] ||= buildHouse(THREE, STYLES[look]); const UW = (H.uw = H.uw || unwrap(THREE, H.prims, meta.size, meta.density)); U.flat.value = UW.hash === meta.hash ? 0 : 1; if (U.flat.value) console.warn('The baked light does not match house.js; using flat light until it is baked again.');
   const bins = new Map(), c = new THREE.Color(), sgn = S.flip ? -1 : 1, off = S.flip ? W : 0;
   for (const C of UW.charts) { const P = C.prim, k = [P.layer, P.f, P.mir !== undefined ? 'mirror' + P.mir : P.mat, P.dyn || ''].join('|'); let b = bins.get(k); if (!b) bins.set(k, (b = { P, list: [], nv: 0, ni: 0 })); b.list.push(C); b.nv += C.pos.length / 3; b.ni += C.tris.length; }
   for (const [k, b] of bins) {
     const { P } = b, pos = new Float32Array(b.nv * 3), nor = new Float32Array(b.nv * 3), uv = new Float32Array(b.nv * 2), uv1 = new Float32Array(b.nv * 2), col = new Float32Array(b.nv * 3), idx = b.nv > 65535 ? new Uint32Array(b.ni) : new Uint16Array(b.ni);
-    const pv = P.dyn ? (H.doors.find(d => d.dyn === P.dyn) || H.fans.find(d => d.dyn === P.dyn)).pivot : [0, 0, 0], piv = P.dyn ? [off + sgn * pv[0], pv[1], pv[2]] : [0, 0, 0]; let v = 0, i = 0;
+    const coats = [], pv = P.dyn ? (H.doors.find(d => d.dyn === P.dyn) || H.fans.find(d => d.dyn === P.dyn)).pivot : [0, 0, 0], piv = P.dyn ? [off + sgn * pv[0], pv[1], pv[2]] : [0, 0, 0]; let v = 0, i = 0;
     for (const C of b.list) {
-      const n = C.pos.length / 3; c.set(C.prim.tint);
+      const n = C.pos.length / 3, face = C.prim.ft?.[C.k] || C.prim; c.set(coat[face.role] || face.tint); if (face.role) coats.push([face.role, v, n, face.tint]);
       for (let j = 0; j < n; j++) { const o = (v + j) * 3; pos[o] = off + sgn * C.pos[j * 3] - piv[0]; pos[o + 1] = C.pos[j * 3 + 1] - piv[1]; pos[o + 2] = C.pos[j * 3 + 2] - piv[2]; nor[o] = sgn * C.nor[j * 3]; nor[o + 1] = C.nor[j * 3 + 1]; nor[o + 2] = C.nor[j * 3 + 2]; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; uv1[(v + j) * 2] = (C.x + C.st[j * 2]) / meta.size; uv1[(v + j) * 2 + 1] = (C.y + C.st[j * 2 + 1]) / meta.size; }
       uv.set(C.uv, v * 2); const T = C.tris; for (let t = 0; t < T.length; t += 3) { idx[i++] = v + T[t]; idx[i++] = v + T[t + (S.flip ? 2 : 1)]; idx[i++] = v + T[t + (S.flip ? 1 : 2)]; } v += n;
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const g = new THREE.BufferGeometry(); g.userData.coats = coats; g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
     const zone = ['ext', 'street', 'roof'].includes(P.layer) ? 'out' : 'f' + P.f, m = new THREE.Mesh(g, material(P.mat, zone, P.layer === 'shell' || P.layer === 'tall' ? P.f : undefined));
     m.position.set(...piv); m.castShadow = !(MATS[P.mat].clear !== undefined || P.mat === 'glow' || (P.dyn || '').startsWith('fan')); m.receiveShadow = true;
     if (P.mat === 'glass' || P.mat === 'pane') m.renderOrder = 3; if (P.mat === 'sheer') m.renderOrder = 2;
@@ -95,6 +97,11 @@ function build() {
   doors = H.doors.map((d, i) => ({ ...d, k: 0, meshes: dyn[d.dyn], mid: [mx(d.mid[0]), d.mid[1], d.mid[2]], swing: S.flip ? -d.swing : d.swing }));
   sun.position.set(3 + (S.flip ? -1 : 1) * SUN.x * 34, SUN.y * 34, 9 + SUN.z * 34); sun.target.position.set(3, 1.5, 9.5); skyMat.uniforms.sun.value.set((S.flip ? -1 : 1) * SUN.x, SUN.y, SUN.z); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
   renderer.shadowMap.needsUpdate = true; showLayers(); drawPlan();
+}
+// repaint named colours in place, without rebuilding anything
+function repaint(next) {
+  const was = coat; coat = next; const c = new THREE.Color();
+  house.traverse(o => { const g = o.geometry, L = g?.userData.coats; if (!L) return; const A = g.attributes.color; for (const [r, v, n, base] of L) { if (was[r] === coat[r]) continue; c.set(coat[r] || base); for (let j = v; j < v + n; j++) A.setXYZ(j, c.r, c.g, c.b); A.needsUpdate = true; } });
 }
 const capMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); let doors = [];
 
@@ -126,7 +133,7 @@ function captureEnv() {
   const keep = { mode: S.mode, tm: renderer.toneMapping }; S.mode = 'walk'; showLayers(); applyCut(0); const uo = U.out.value; U.out.value = 1; renderer.toneMapping = THREE.NoToneMapping;
   const pm = new THREE.PMREMGenerator(renderer), rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType }), cc = new THREE.CubeCamera(0.1, 150, rt);
   for (const m of matCache.values()) m.envMapIntensity = 0;
-  const spots = { f0: [mx(2.4), 1.7, 9.3, 'living'], f1: [mx(2.7), H1 + 1.7, 11.2, 'master'], out: [mx(5.0), 1.6, 20.6, 'porch'] };
+  const spots = { f0: look === 'loft' ? [mx(3.75), 1.6, 12.1, 'living'] : [mx(2.4), 1.7, 9.3, 'living'], f1: [mx(2.7), H1 + 1.7, 11.2, 'master'], out: [mx(5.0), 1.6, 20.6, 'porch'] };
   for (const z in spots) { const [x, y, zz, r] = spots[z]; cc.position.set(x, y, zz); cc.update(renderer, scene); zones[z].env?.dispose(); zones[z].env = pm.fromCubemap(rt.texture); const e = meta.rooms[r]; zones[z].occ.value = z === 'out' ? 3 : 0.9 / (S.eve ? e.eve : e.day + FILL * e.eve); }
   for (const m of matCache.values()) { m.envMap = zones[m.userData.zone].env.texture; m.envMapIntensity = 1; m.needsUpdate = true; }
   rt.dispose(); pm.dispose(); renderer.toneMapping = keep.tm; S.mode = keep.mode; showLayers(); applyCut(ease(S.ck || 0)); U.out.value = uo;
@@ -199,7 +206,7 @@ function drawPlan() {
 }
 const fmt = n => n.toFixed(1), ft = n => Math.round(n / 0.3048);
 function showRoom(r) {
-  if (!r || (r === S.room && r.shown)) return; S.room = r; r.shown = true; $('rname').textContent = r.name; const w = r.r[2] - r.r[0], d = r.r[3] - r.r[1]; $('rsize').textContent = r.size === null ? r.note || '' : `${fmt(w)} × ${fmt(d)} m (${ft(w)} × ${ft(d)} ft)${r.open ? ', open plan' : ''}`; $('rfin').textContent = `Floor: ${r.floor.toLowerCase()}. Walls: ${r.wall.toLowerCase()}.${r.note && r.size !== null ? ' ' + r.note + '.' : ''}`;
+  if (!r || (r === S.room && r.shown)) return; S.room = r; r.shown = true; $('rname').textContent = r.name; const w = r.r[2] - r.r[0], d = r.r[3] - r.r[1]; $('rsize').textContent = r.size === null ? r.note || '' : `${fmt(w)} × ${fmt(d)} m (${ft(w)} × ${ft(d)} ft)${r.open ? ', open plan' : ''}`; const under = { laminate: 'timber-look planks', concrete: 'polished concrete' }[STYLES[look].mat.floor], swap = under && r.floor === 'Tiles' && !/bath|yard/.test(r.id); $('rfin').textContent = `Floor: ${swap ? under + ' shown, tiles as supplied' : r.floor.toLowerCase()}. Walls: ${r.wall.toLowerCase()}.${r.note && r.size !== null ? ' ' + r.note + '.' : ''}`;
   document.querySelectorAll('#floors [data-room]').forEach(g => g.classList.toggle('here', g.dataset.room === r.id));
 }
 
@@ -232,7 +239,10 @@ $('b-plan').addEventListener('click', () => setPlan($('plan').hidden)); $('b-cut
 function setEve(v) { S.eve = v; S.envDirty = 0.45; $('b-eve').setAttribute('aria-pressed', v); document.body.classList.toggle('evening', v); }
 const host = parent === window ? null : parent; // inside the website, day and evening stay in step with the page
 $('b-eve').addEventListener('click', () => { setEve(!S.eve); host?.postMessage({ eve: S.eve }, '*'); });
-addEventListener('message', e => { if (host && e.source === host && meta && typeof e.data?.eve === 'boolean' && e.data.eve !== S.eve) setEve(e.data.eve); });
+addEventListener('message', e => {
+  const d = e.data; if (!host || e.source !== host || !window.house || !d) return;
+  if (typeof d.eve === 'boolean' && d.eve !== S.eve) setEve(d.eve); if (d.look) setLook(d.look, d.picks || {}); if (d.room && ROOMS.some(r => r.id === d.room) && (S.room?.id !== d.room || S.mode === 'cut')) goRoom(d.room);
+});
 $('b-flip').addEventListener('click', () => { S.flip = !S.flip; S.x = W - S.x; S.yaw = -S.yaw; S.goal = null; O.th = -O.th; $('b-flip').textContent = S.flip ? 'Flip to A2' : 'Flip to A2M'; $('b-flip').setAttribute('aria-pressed', S.flip); build(); captureEnv(); lift(); makeTags(); if (S.tour) S.tour.stuck = 0; });
 $('b-tour').addEventListener('click', () => (S.tour ? endTour() : startTour()));
 let hintT; const hint = t => { $('hint').textContent = t; $('hint').classList.remove('gone'); clearTimeout(hintT); hintT = setTimeout(hideHint, 9000); }, hideHint = () => $('hint').classList.add('gone');
@@ -273,26 +283,40 @@ function update(dt) {
 }
 function draw() { for (const m of mirrors) m.mesh.material = m.std; const m = mirrors.filter(m => m.live()).sort((a, b) => a.p.distanceTo(cam.position) - b.p.distanceTo(cam.position))[0]; const r = ring.visible; if (m) { ring.visible = false; m.render(); ring.visible = r; } renderer.render(scene, cam); }
 
-// ------------------------------------------------------------------ links: #kitchen opens in the kitchen, #kitchen-evening opens it after dark
-function linked() { const [id, t] = location.hash.slice(1).split('-'), r = ROOMS.find(q => q.id === id); return r ? { r, eve: t === 'evening' } : null; }
-addEventListener('hashchange', () => { const l = linked(); if (!l || !meta) return; if (l.eve !== S.eve) setEve(l.eve); goRoom(l.r.id); });
+// ------------------------------------------------------------------ styles
+async function loadLight(id, progress, begin) {
+  begin?.(); const m = await (await fetch(`light/${id}.json`)).json(), total = m.bytes.day + m.bytes.eve, got = { day: 0, eve: 0 };
+  const load = async n => { const r = await fetch(`light/${id}-${n}.jpg`), rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got[n] += value.length; progress?.(Math.min(1, (got.day + got.eve) / total)); } const bmp = await createImageBitmap(new Blob(parts, { type: 'image/jpeg' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), t = new THREE.Texture(bmp); t.flipY = false; t.channel = 1; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+  const [day, eve] = await Promise.all([load('day'), load('eve')]); return { meta: m, day, eve };
+}
+let asked = 0;
+async function setLook(id, nextPicks = {}) { // swap furniture, light and colours, keeping the visitor where they stand
+  if (!STYLES[id]) return; const mine = ++asked; picks = nextPicks;
+  if (id === look) { repaint(paints(picks)); S.envDirty = 0.35; return; }
+  const busy = $('busy'); busy.hidden = false; busy.firstElementChild.textContent = 'Changing to ' + STYLES[id].name; try { lit[id] ||= await loadLight(id, k => busy.style.setProperty('--k', k)); } catch (e) { console.error(e); if (mine === asked) { busy.firstElementChild.textContent = 'That style could not load. Check the connection and try again.'; setTimeout(() => (busy.hidden = true), 4000); host?.postMessage({ failed: id, look }, '*'); } return; }
+  if (mine !== asked) return; await new Promise(r => setTimeout(r, 30)); endTour(); S.goal = null;
+  look = id; coat = paints(picks); const L = lit[id]; meta = L.meta; dayTex = L.day; U.eveMap.value = L.eve; U.log.value.set(...meta.log); for (const m of matCache.values()) m.lightMap = dayTex;
+  build(); if (hits(S.x, S.y, S.z).length) { const r = S.room || ROOMS[1], [x, z, a, p] = r.v; place(mx(x), z, myaw(a), p, r.f); } const k = U.mix.value; U.mix.value = S.eve ? 1 : 0; captureEnv(); U.mix.value = k; S.envDirty = 0; S.expSnap = 1; S.room = null; lift(); makeTags(); if (S.mode === 'walk') showRoom(roomAt(S.x, S.z, S.y)); busy.hidden = true; host?.postMessage({ look }, '*');
+}
+
+// ------------------------------------------------------------------ links: #kitchen, #kitchen;evening;loft;wall=8d8455
+function linked() { const l = readLink(location.hash), r = ROOMS.find(q => q.id === l.room); return r || l.style || l.eve || Object.keys(l.picks).length ? { r, eve: l.eve, style: l.style, picks: l.picks } : null; }
+addEventListener('hashchange', () => { const l = linked(); if (!l || !meta) return; if (l.eve !== S.eve) setEve(l.eve); if (l.r) goRoom(l.r.id); if (l.style && (l.style !== look || JSON.stringify(l.picks) !== JSON.stringify(picks))) setLook(l.style, l.picks); });
 
 // ------------------------------------------------------------------ start
 async function start(saved) {
-  const bar = $('bar').firstElementChild, say = t => ($('ltext').textContent = t), got = { day: 0, eve: 0 };
+  const bar = $('bar').firstElementChild, say = t => ($('ltext').textContent = t);
   try {
-    meta = await (await fetch('light.json')).json(); const total = meta.bytes.day + meta.bytes.eve;
-    const load = async n => { const r = await fetch(`light-${n}.jpg`), rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got[n] += value.length; bar.style.width = Math.min(92, ((got.day + got.eve) / total) * 92) + '%'; } const bmp = await createImageBitmap(new Blob(parts, { type: 'image/jpeg' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), t = new THREE.Texture(bmp); t.flipY = false; t.channel = 1; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
-    say('Letting the light in'); const [d, n] = await Promise.all([load('day'), load('eve')]); dayTex = d; U.eveMap.value = n; U.log.value.set(...meta.log); say('Moving the furniture'); await new Promise(r => setTimeout(r, 30));
+    const link = !saved && linked(); look = STYLES[saved?.look] ? saved.look : link?.style || 'nordic'; picks = saved?.picks || link?.picks || {}; coat = paints(picks); lit[look] = await loadLight(look, k => (bar.style.width = k * 92 + '%'), () => say('Letting the light in')); meta = lit[look].meta; dayTex = lit[look].day; U.eveMap.value = lit[look].eve; U.log.value.set(...meta.log); say('Moving the furniture'); await new Promise(r => setTimeout(r, 30));
     TEX = makeTextures(THREE, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
     if (saved && typeof saved.x === 'number') { S.flip = !!saved.flip; S.eve = !!saved.eve; Object.assign(S, { x: saved.x, y: saved.y, z: saved.z, eye: saved.y, yaw: saved.yaw, pitch: saved.pitch }); if (S.flip) { $('b-flip').textContent = 'Flip to A2'; $('b-flip').setAttribute('aria-pressed', true); } }
-    const link = !saved && linked(); if (link) { const [x, z, yaw, pitch] = link.r.v; S.eve = link.eve; place(x, z, yaw, pitch, link.r.f); }
-    build(); resize(); if (link) { const [x, z, yaw, pitch] = link.r.v; place(mx(x), z, myaw(yaw), pitch, link.r.f); }
-    if (S.eve) { setEve(true); S.mix = 1; } U.mix.value = S.mix; captureEnv(); S.envDirty = 0; S.expSnap = 1; showRoom(roomAt(S.x, S.z, S.y)); if (matchMedia('(max-width: 640px)').matches) setPlan(false);
-    bar.style.width = '100%'; if (!saved && !link && !calm) S.fly = { a: { p: new THREE.Vector3(mx(2.2), 2.5, 28.5), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.07, myaw(-0.05), 0, 'YXZ')), fov: 50 }, t: -0.25, d: 3.4 }; requestAnimationFrame(t => { last = t; tick(t); $('load').classList.add('done'); }); hint(touch ? 'Tap the floor to walk there. Drag to look around.' : 'Click the floor to walk there, drag to look. W A S D and arrow keys work too.');
-    window.claude?.hot?.snapshot?.(() => ({ x: S.x, y: S.y, z: S.z, yaw: S.yaw, pitch: S.pitch, flip: S.flip, eve: S.eve }));
+    const spot = link?.r; if (link) S.eve = link.eve; if (spot) { const [x, z, yaw, pitch] = spot.v; place(x, z, yaw, pitch, spot.f); }
+    build(); resize(); if (spot) { const [x, z, yaw, pitch] = spot.v; place(mx(x), z, myaw(yaw), pitch, spot.f); }
+    if (S.eve) { setEve(true); S.mix = 1; } U.mix.value = S.mix; captureEnv(); S.envDirty = 0; S.expSnap = 1; showRoom(roomAt(S.x, S.z, S.y)); if (matchMedia('(max-width: 640px)').matches || readLink(location.hash).bare) setPlan(false);
+    bar.style.width = '100%'; if (!saved && !spot && !calm) S.fly = { a: { p: new THREE.Vector3(mx(2.2), 2.5, 28.5), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.07, myaw(-0.05), 0, 'YXZ')), fov: 50 }, t: -0.25, d: 3.4 }; requestAnimationFrame(t => { last = t; tick(t); $('load').classList.add('done'); }); hint(touch ? 'Tap the floor to walk there. Drag to look around.' : 'Click the floor to walk there, drag to look. W A S D and arrow keys work too.');
+    window.claude?.hot?.snapshot?.(() => ({ x: S.x, y: S.y, z: S.z, yaw: S.yaw, pitch: S.pitch, flip: S.flip, eve: S.eve, look, picks }));
     host?.postMessage({ ready: true }, '*');
-    window.house = { S, O, TOUR, ROOMS, step, place, goRoom, enterCut, enterWalk, setEve, update, renderer, cam };
+    window.house = { S, O, TOUR, ROOMS, step, place, goRoom, enterCut, enterWalk, setEve, update, renderer, cam, setLook, repaint, get look() { return look; }, get coat() { return coat; } };
   } catch (e) { console.error(e); say('The model could not load here. Reload the page to try again.'); }
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);

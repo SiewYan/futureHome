@@ -2,6 +2,7 @@
 import { FRONT, WALLS, DOORS, ROOMS } from './walkthrough/plan.js';
 import { FURNITURE } from './assets/furniture.js';
 import { musicLight } from './music.js';
+import { STYLES } from './walkthrough/styles.js';
 
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; };
@@ -10,7 +11,7 @@ let room = ROOMS.find(r => r.id === 'living'), eve = false, started = false;
 // ---- day and evening
 const theme = document.documentElement.dataset.theme;
 function setLight(v) {
-  eve = v; document.body.classList.toggle('evening', v); $('b-day').setAttribute('aria-pressed', !v); $('b-eve').setAttribute('aria-pressed', v); show(room); poster(); musicLight(v); tellWalk();
+  eve = v; document.body.classList.toggle('evening', v); $('b-day').setAttribute('aria-pressed', !v); $('b-eve').setAttribute('aria-pressed', v); show(room); poster(); five(); musicLight(v); tellWalk();
 }
 $('b-day').addEventListener('click', () => setLight(false)); $('b-eve').addEventListener('click', () => setLight(true));
 
@@ -61,6 +62,12 @@ function enter(id) {
 const inside = id => { enter(id); $('stage').scrollIntoView({ block: 'center' }); };
 $('go').addEventListener('click', () => inside()); $('enter').addEventListener('click', () => inside(room.id));
 $('start').addEventListener('click', e => { e.preventDefault(); if (started) $('stage').scrollIntoView({ block: 'center' }); else inside(); });
+
+// ---- the five styles
+function five() {
+  const t = eve ? 'evening' : 'day', box = $('five'); if (!box.children.length) for (const s of Object.values(STYLES)) { const a = document.createElement('a'), i = document.createElement('img'), n = document.createElement('span'); a.href = 'styles.html#living;' + s.id; a.dataset.id = s.id; i.width = 1200; i.height = 750; i.loading = 'lazy'; i.alt = `The living room in the ${s.name} style`; n.textContent = s.name; a.append(i, n); box.append(a); }
+  for (const a of box.children) a.firstChild.src = a.dataset.id === 'nordic' ? `assets/living-${t}.jpg` : `assets/styles/${a.dataset.id}-living-${t}.jpg`;
+}
 
 // ---- electrical points for the A types
 const PTS = [['Power sockets', 24], ['Lights', 23], ['Ceiling fans', 7], ['Air conditioning', 5], ['Water heaters', 3], ['Data points', 2], ['Autogate', 2], ['Fibre', 1], ['TV', 1], ['Booster pump', 1], ['Doorbell', 1], ['Gate light', 1]];

@@ -36,6 +36,8 @@ button:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
 #room p b{color:var(--ink);font-weight:600}
 </style>
 <canvas id="view" tabindex="0" aria-label="3D view of the house. Use the arrow keys or W A S D to walk, and drag to look around."></canvas>
+<style>#busy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px 18px;text-align:center;z-index:5;min-width:230px}#busy p{margin:0 0 10px;font-weight:600}#busy i{display:block;height:6px;border-radius:3px;background:linear-gradient(var(--mark),var(--mark)) 0/calc(var(--k,0)*100%) no-repeat var(--room)}</style>
+<div id="busy" class="panel" role="status" hidden><p></p><i></i></div>
 <section id="room" class="panel" aria-live="polite"><h2 id="rname">Car porch</h2><p id="rsize"></p><p id="rfin"></p></section>
 
 <style>
