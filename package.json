@@ -1,0 +1,8 @@
+{
+  "name": "type-a2-house",
+  "private": true,
+  "type": "module",
+  "description": "Walk-through 3D model, floor plans and finishes for a Type A2 terrace house",
+  "scripts": { "start": "python3 -m http.server 8000", "bake": "bash bake.sh" },
+  "devDependencies": { "three": "0.170.0" }
+}

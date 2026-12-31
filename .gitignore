@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+bake/bake
+bake/*.raw
+bake/*.bin
+bake/rooms.json
+bake/meta.json

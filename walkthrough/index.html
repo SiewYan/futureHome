@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Type A2 walkthrough</title>
+<meta name="claude:search" content="Interactive 3D model of a two-storey terrace house, built to scale from the Type A2 floor plan and fully furnished. Walk through every room with keyboard, mouse or touch, jump to rooms from the floor plan, take a guided walk, open the house up in a cutaway view, switch between day and evening light, or flip the layout to A2M. Looks like a virtual house tour or property show unit.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+:root{--panel:#fff;--ink:#23402f;--soft:#5b6f62;--line:#d5ddd6;--on:#23402f;--onink:#fff;--mark:#d4532a;--room:#eef2ec;--here:#f6d9cd}
+body.evening{--panel:#17231c;--ink:#edf2ea;--soft:#a9b9ad;--line:#35463b;--on:#edf2ea;--onink:#17231c;--mark:#f08a5d;--room:#22332a;--here:#5a3425}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#b9c8c4;color:var(--ink);font:16px/1.45 Figtree,"Segoe UI",sans-serif;color-scheme:light;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.panel{background:var(--panel);border-radius:14px;box-shadow:0 1px 2px #0002,0 8px 28px #0002;transition:background .8s,color .8s}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:0}
+#view.drag{cursor:grabbing}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:14px;background:#23402f;color:#fff;text-align:center;padding:24px;transition:opacity .7s;z-index:9}
+#load.done{opacity:0;pointer-events:none}
+#load h1{font:400 clamp(34px,7vw,52px)/1.05 Marcellus,Georgia,serif;margin:0}
+#load p{margin:0;color:#c9d8cc}
+#bar{width:min(300px,70vw);height:6px;border-radius:3px;background:#ffffff2e;justify-self:center;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .2s}
+#room{position:absolute;left:16px;top:16px;max-width:min(330px,calc(100vw - 32px));padding:12px 18px 14px}
+#room h2{font:400 30px/1.1 Marcellus,Georgia,serif;margin:0 0 4px}
+#room p{margin:0;font-size:15px;color:var(--soft)}
+#room p b{color:var(--ink);font-weight:600}
+</style>
+<canvas id="view" tabindex="0" aria-label="3D view of the house. Use the arrow keys or W A S D to walk, and drag to look around."></canvas>
+<section id="room" class="panel" aria-live="polite"><h2 id="rname">Car porch</h2><p id="rsize"></p><p id="rfin"></p></section>
+
+<style>
+#plan{position:absolute;left:16px;bottom:16px;padding:12px 14px 10px;display:flex;flex-direction:column}
+#floors{display:flex;gap:16px}
+#floors figure{margin:0;display:flex;flex-direction:column;gap:6px;align-items:center}
+#floors figcaption{font-size:14px;font-weight:600}
+#floors{--h:clamp(200px,calc(100vh - 340px),430px)}
+#floors svg{display:block;height:var(--h);width:auto;overflow:visible}
+#floors #fig1 svg{height:calc(var(--h)*.7263)}
+#floors .r{fill:var(--room);cursor:pointer;stroke:none;transition:fill .15s}
+#floors .r:hover,#floors g:focus-visible .r{fill:var(--line)}
+#floors g{outline:0}
+#floors .here .r{fill:var(--here)}
+#floors .w{fill:var(--ink)}
+#floors .fu{fill:none;stroke:var(--soft);stroke-opacity:.45;stroke-width:.03}
+#floors .gl{fill:var(--ink)}
+#floors text{font:500 .4px Figtree,sans-serif;fill:var(--ink);text-anchor:middle;pointer-events:none}
+#floors .me{fill:var(--mark)}#floors .cone{fill:var(--mark);fill-opacity:.28}
+#plan small{font-size:13px;line-height:1.35;color:var(--soft);max-width:270px;margin-top:8px}
+@media (max-width:1000px),(max-height:640px){#floors figure:not(.now){display:none}#plan small{max-width:150px}}
+@media (max-width:640px){#plan{left:12px;right:12px;bottom:84px;max-height:calc(100% - 180px);z-index:3}#floors{justify-content:space-around}#floors figure:not(.now){display:flex}#floors{--h:clamp(200px,calc(100vh - 330px),440px)}#plan small{max-width:none}}
+</style>
+<section id="plan" class="panel" aria-label="Floor plan">
+  <div id="floors"></div>
+  <small>Walls, doors and stairs are measured off the A2 drawing. Ceiling heights, facade and furniture are assumed.</small>
+</section>
+
+<style>
+#tools{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;padding:6px;gap:4px;max-width:calc(100vw - 16px);z-index:4}
+#tools button{min-height:44px;padding:0 15px;border-radius:9px;font-weight:500;white-space:nowrap}
+#tools button:hover{background:var(--room)}
+#tools button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+#hint{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);padding:9px 16px;font-size:15px;text-align:center;width:max-content;max-width:calc(100vw - 32px);transition:opacity .5s}
+#hint.gone{opacity:0;pointer-events:none}
+#pad{position:absolute;right:18px;bottom:92px;width:112px;height:112px;border-radius:50%;background:#ffffff59;border:2px solid #ffffffb0;touch-action:none;display:none}
+#pad i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0004}
+@media (pointer:coarse){#pad{display:block}.cut #pad{display:none}}
+#lift{position:absolute;right:16px;top:16px;padding:6px;display:flex;flex-direction:column-reverse;gap:4px}#lift button{min-height:44px;padding:0 15px;border-radius:9px;font-weight:500}#lift button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+#tags button{position:absolute;left:0;top:0;padding:5px 11px;border-radius:9px;background:var(--panel);font-size:14px;font-weight:600;box-shadow:0 1px 6px #0003;white-space:nowrap}
+#tags button:hover{background:var(--on);color:var(--onink)}
+@media (min-width:1001px){#tools{left:calc(50% + 130px)}#hint{left:calc(50% + 130px)}}
+@media (max-width:1000px) and (min-width:641px){#tools{left:auto;right:16px;transform:none}#hint{left:auto;right:16px;transform:none}}
+@media (max-width:640px){#tools{bottom:12px;gap:2px}#tools button{padding:0 9px;font-size:14px}#room{left:12px;top:12px;padding:10px 14px 11px}#room h2{font-size:25px}#room p{font-size:14px}#lift{top:auto;bottom:80px;right:50%;transform:translateX(50%);flex-direction:row;z-index:2}#lift button{white-space:nowrap;font-size:14px}.cut #hint{bottom:148px}}
+</style>
+<div id="tags"></div>
+<div id="lift" class="panel" role="group" aria-label="Floor" hidden><button id="b-f0">Ground floor</button><button id="b-f1">First floor</button></div>
+<div id="hint" class="panel"></div>
+<div id="pad" aria-hidden="true"><i></i></div>
+<nav id="tools" class="panel" aria-label="View">
+  <button id="b-plan" aria-pressed="true">Plan</button>
+  <button id="b-cut" aria-pressed="false">Cutaway</button>
+  <button id="b-eve" aria-pressed="false">Evening</button>
+  <button id="b-flip" aria-pressed="false" title="Mirror the house left to right">Flip to A2M</button>
+  <button id="b-tour" aria-pressed="false">Tour</button>
+</nav>
+<div id="load"><h1>Type A2</h1><p id="ltext">Opening the house</p><div id="bar"><i></i></div></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
