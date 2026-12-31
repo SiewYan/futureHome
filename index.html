@@ -36,9 +36,12 @@ a{color:inherit}:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
 #intro{padding:clamp(10px,3vh,36px) max(5vw,16px) 0}
 #intro h1{font:400 clamp(36px,5.2vw,52px)/1.05 Marcellus,Georgia,serif;margin:0 0 10px;text-wrap:balance}
 #intro p{font-size:18px;margin-bottom:18px;max-width:none;text-wrap:balance}#intro div{display:flex;flex-wrap:wrap;gap:12px}#intro .btn{color:#fff;background:#c9471f}#intro .quiet{background:#fff;color:#1f3529;box-shadow:none}
-#light{align-self:flex-end;display:flex;gap:4px;margin:auto max(5vw,16px) 22px;padding:5px;border-radius:12px;background:#fff}
+#dock{align-self:flex-end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin:auto max(5vw,16px) 22px}#light,#play{display:flex;gap:4px;padding:5px;border-radius:12px;background:#fff}
+#play{align-items:center;gap:8px;min-height:54px;padding:0 16px 0 13px;border:0;color:#1f3529;font:600 16px Figtree,sans-serif;cursor:pointer}#play:disabled{cursor:default}
+[data-music] svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}[data-music] .w{display:none}[data-music].on .w{display:inline}[data-music].on .x{display:none}
+#tune{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:5;display:grid;place-items:center;width:52px;height:52px;border:0;border-radius:50%;background:#fff;color:#1f3529;box-shadow:0 2px 14px #0006;cursor:pointer}#tune.on{background:#c9471f;color:#fff}
 #light button{min-height:44px;padding:0 20px;border:0;border-radius:8px;background:none;color:#1f3529;font:600 16px Figtree,sans-serif;cursor:pointer}#light [aria-pressed=true]{background:#1f3a2b;color:#fff}
-@media (max-width:640px){#bar{gap:0 18px}#bar b{width:100%}#top{background:#47668f}#top>img{top:auto;bottom:0;height:70%;object-position:62% 100%;-webkit-mask:linear-gradient(#0000,#000 26%);mask:linear-gradient(#0000,#000 26%)}#top::after{background:linear-gradient(#0d244099,#0d244080 34%,#0d244000 56%)}}
+@media (max-width:640px){#dock{gap:8px}#play{gap:6px;padding:0 12px 0 9px}#bar{gap:0 18px}#bar b{width:100%}#top{background:#47668f}#top>img{top:auto;bottom:0;height:70%;object-position:62% 100%;-webkit-mask:linear-gradient(#0000,#000 26%);mask:linear-gradient(#0000,#000 26%)}#top::after{background:linear-gradient(#0d244099,#0d244080 34%,#0d244000 56%)}}
 </style>
 <header id="top">
   <img src="assets/street-day.jpg" alt="The house from the street in daylight: white walls, a timber screen, a car in the porch behind a metal gate" width="2000" height="1125" fetchpriority="high">
@@ -49,7 +52,7 @@ a{color:inherit}:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
     <p>Two storeys on a 20 × 70 ft lot, with four bedrooms, four bathrooms and 1,843 sq ft built up.</p>
     <div><a class="btn" id="start" href="#walk">Step inside</a><a class="btn quiet" href="#plans">See the plans</a></div>
   </div>
-  <div id="light" role="group" aria-label="Time of day"><button id="b-day" aria-pressed="true">Day</button><button id="b-eve" aria-pressed="false">Evening</button></div>
+  <div id="dock"><button id="play" data-music><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.7l4.6 4.6M20.6 9.7L16 14.3"/></svg><span class="t">Play music</span></button><div id="light" role="group" aria-label="Time of day"><button id="b-day" aria-pressed="true">Day</button><button id="b-eve" aria-pressed="false">Evening</button></div></div>
 </header>
 
 <style>
@@ -142,6 +145,7 @@ footer{background:var(--field);color:#cddbd0;padding:36px max(5vw,16px)}footer .
   </div>
 </div></section>
 <footer><div class="in"><p>An independent model. It is not made, approved or endorsed by the developer, and it is not an offer for sale.</p><nav aria-label="Footer"><a href="#top">Back to top</a><a href="#walk">Walkthrough</a><a href="#plans">Plans</a><a href="#finishes">Finishes</a></nav></div></footer>
+<button id="tune" data-music hidden aria-label="Play music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.7l4.6 4.6M20.6 9.7L16 14.3"/></svg></button>
 <script type="module" src="site.js"></script>
 </body>
 </html>

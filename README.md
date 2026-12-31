@@ -27,6 +27,7 @@ GitHub Pages serves the `main` branch from its root folder, at <https://siewyan.
 | `walkthrough/plan.js` | Walls, doors, rooms and the tour, in metres |
 | `walkthrough/house.js` | Stairs, fittings, furniture and the street |
 | `walkthrough/light-*.jpg` | Baked day and evening light |
+| `music.js`, `music/` | The music button, the two recordings and the script that made them |
 | `assets/` | Room pictures and the furniture outlines for the plans |
 | `bake.sh`, `bake/` | Tools that bake the light |
 | `downloads/` | Place for the SketchUp file |
@@ -45,6 +46,12 @@ bash bake.sh
 ```
 
 A full bake takes a few minutes. The pictures in `assets/` are screenshots of the walkthrough, so they need retaking after a visible change.
+
+## Music
+
+The music is off until a visitor presses the button. `music/day.mp3` is a medium swing and `music/evening.mp3` is a ballad on the same opening phrase. Both are original to this project. `music/compose.py` holds the scores and records them with the [FluidR3 GM soundfont](https://packages.debian.org/stable/fluid-soundfont-gm) by Frank Wen, which is under the MIT licence.
+
+To use other recordings, replace the two files and keep their names. Check first that their licence allows use on a public website.
 
 ## Accuracy
 

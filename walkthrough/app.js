@@ -230,7 +230,9 @@ function runTour(dt) {
 const setPlan = v => { $('plan').hidden = !v; $('b-plan').setAttribute('aria-pressed', v); };
 $('b-plan').addEventListener('click', () => setPlan($('plan').hidden)); $('b-cut').addEventListener('click', () => (S.mode === 'cut' ? enterWalk() : enterCut()));
 function setEve(v) { S.eve = v; S.envDirty = 0.45; $('b-eve').setAttribute('aria-pressed', v); document.body.classList.toggle('evening', v); }
-$('b-eve').addEventListener('click', () => setEve(!S.eve));
+const host = parent === window ? null : parent; // inside the website, day and evening stay in step with the page
+$('b-eve').addEventListener('click', () => { setEve(!S.eve); host?.postMessage({ eve: S.eve }, '*'); });
+addEventListener('message', e => { if (host && e.source === host && meta && typeof e.data?.eve === 'boolean' && e.data.eve !== S.eve) setEve(e.data.eve); });
 $('b-flip').addEventListener('click', () => { S.flip = !S.flip; S.x = W - S.x; S.yaw = -S.yaw; S.goal = null; O.th = -O.th; $('b-flip').textContent = S.flip ? 'Flip to A2' : 'Flip to A2M'; $('b-flip').setAttribute('aria-pressed', S.flip); build(); captureEnv(); lift(); makeTags(); if (S.tour) S.tour.stuck = 0; });
 $('b-tour').addEventListener('click', () => (S.tour ? endTour() : startTour()));
 let hintT; const hint = t => { $('hint').textContent = t; $('hint').classList.remove('gone'); clearTimeout(hintT); hintT = setTimeout(hideHint, 9000); }, hideHint = () => $('hint').classList.add('gone');
@@ -289,6 +291,7 @@ async function start(saved) {
     if (S.eve) { setEve(true); S.mix = 1; } U.mix.value = S.mix; captureEnv(); S.envDirty = 0; S.expSnap = 1; showRoom(roomAt(S.x, S.z, S.y)); if (matchMedia('(max-width: 640px)').matches) setPlan(false);
     bar.style.width = '100%'; if (!saved && !link && !calm) S.fly = { a: { p: new THREE.Vector3(mx(2.2), 2.5, 28.5), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.07, myaw(-0.05), 0, 'YXZ')), fov: 50 }, t: -0.25, d: 3.4 }; requestAnimationFrame(t => { last = t; tick(t); $('load').classList.add('done'); }); hint(touch ? 'Tap the floor to walk there. Drag to look around.' : 'Click the floor to walk there, drag to look. W A S D and arrow keys work too.');
     window.claude?.hot?.snapshot?.(() => ({ x: S.x, y: S.y, z: S.z, yaw: S.yaw, pitch: S.pitch, flip: S.flip, eve: S.eve }));
+    host?.postMessage({ ready: true }, '*');
     window.house = { S, O, TOUR, ROOMS, step, place, goRoom, enterCut, enterWalk, setEve, update, renderer, cam };
   } catch (e) { console.error(e); say('The model could not load here. Reload the page to try again.'); }
 }

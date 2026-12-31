@@ -1,6 +1,7 @@
 // site.js: day and evening, the drawn floor plans, the room viewer and the embedded walkthrough.
 import { FRONT, WALLS, DOORS, ROOMS } from './walkthrough/plan.js';
 import { FURNITURE } from './assets/furniture.js';
+import { musicLight } from './music.js';
 
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; };
@@ -9,9 +10,13 @@ let room = ROOMS.find(r => r.id === 'living'), eve = false, started = false;
 // ---- day and evening
 const theme = document.documentElement.dataset.theme;
 function setLight(v) {
-  eve = v; document.body.classList.toggle('evening', v); $('b-day').setAttribute('aria-pressed', !v); $('b-eve').setAttribute('aria-pressed', v); show(room); poster();
+  eve = v; document.body.classList.toggle('evening', v); $('b-day').setAttribute('aria-pressed', !v); $('b-eve').setAttribute('aria-pressed', v); show(room); poster(); musicLight(v); tellWalk();
 }
 $('b-day').addEventListener('click', () => setLight(false)); $('b-eve').addEventListener('click', () => setLight(true));
+
+// the walkthrough has its own Evening button, so each side tells the other
+const walk = () => $('stage').querySelector('iframe')?.contentWindow, tellWalk = () => walk()?.postMessage({ eve }, '*');
+addEventListener('message', e => { if (!walk() || e.source !== walk()) return; if (e.data?.ready) tellWalk(); else if (typeof e.data?.eve === 'boolean' && e.data.eve !== eve) setLight(e.data.eve); });
 
 // ---- floor plans
 const LABEL = { entry: ['Entry'], stair: ['Stairs'], family: ['Family area'], master: ['Master', 'bedroom'], mbath: ['Master', 'bath'] };
